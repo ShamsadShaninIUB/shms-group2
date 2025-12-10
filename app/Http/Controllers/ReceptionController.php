@@ -74,7 +74,7 @@ class ReceptionController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'string', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['required', 'string', 'max:20'],
-            'dob' => ['required', 'date'],
+            'nAge' => ['required', 'integer', 'min:0'],
             'gender' => ['required', 'string', 'in:Male,Female,Other'],
             'address' => ['required', 'string', 'max:255'],
         ]);
@@ -108,7 +108,7 @@ class ReceptionController extends Controller
             'cAddress' => $request->address,
             'cPhone' => $request->phone,
             'cEmail' => $email,
-            'dDOB' => $request->dob,
+            'nAge' => $request->nAge,
             'cGender' => $request->gender,
         ]);
 

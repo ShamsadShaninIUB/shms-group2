@@ -24,7 +24,7 @@
                                         Patient Name
                                     </th>
                                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Test Type
+                                        Test Name
                                     </th>
                                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Status
@@ -38,13 +38,13 @@
                                 @forelse ($tests as $test)
                                     <tr>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                            {{ $test->cTestID }}
+                                            {{ $test->cLabTestID }}
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                             {{ $test->patient->cName }}
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                            {{ $test->cTestType }}
+                                            {{ $test->cTestName }}
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap">
                                             <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
@@ -69,7 +69,7 @@
                                             </span>
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                            <a href="{{ route('lab.test-detail', $test->cTestID) }}" class="text-indigo-600 hover:text-indigo-900">View</a>
+                                            <a href="{{ route('lab.tests.show', $test->cLabTestID) }}" class="text-indigo-600 hover:text-indigo-900">View</a>
                                         </td>
                                     </tr>
                                 @empty

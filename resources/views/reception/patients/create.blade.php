@@ -48,12 +48,8 @@
 
                         <!-- Date of Birth -->
                         <div class="mb-4">
-                            <label for="dob" class="block text-sm font-medium text-gray-700">Date of Birth</label>
-                            <input type="date" name="dob" id="dob" value="{{ old('dob') }}" required 
-                                   class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
-                            @error('dob')
-                                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                            @enderror
+                            <label for="nAge" class="block text-gray-700 font-bold mb-2">Age:</label>
+                            <input type="number" name="nAge" id="nAge" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
                         </div>
 
                         <!-- Gender -->

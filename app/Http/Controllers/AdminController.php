@@ -14,7 +14,7 @@ use Carbon\Carbon;
 
 class AdminController extends Controller
 {
-    public function dashboard()
+    public function dashboard(Request $request)
     {
         // Growth percentages
         $patientGrowth = $this->calculateGrowth(User::class, null, 'patient');
@@ -100,23 +100,24 @@ class AdminController extends Controller
             $query->where('role', $role);
         }
 
-        $currentMonthCount = (clone $query)->whereMonth($dateColumn, Carbon::now()->month)->when($field, function ($q) use ($field) {
-            return $q->sum($field);
-        }, function ($q) {
-            return $q->count();
-        });
+        $now = Carbon::now();
+        $currentMonthStart = $now->copy()->startOfMonth();
+        $previousMonthStart = $now->copy()->subMonthNoOverflow()->startOfMonth();
+        $previousMonthEnd = $previousMonthStart->copy()->endOfMonth();
 
-        $previousMonthCount = (clone $query)->whereMonth($dateColumn, Carbon::now()->subMonth()->month)->when($field, function ($q) use ($field) {
-            return $q->sum($field);
-        }, function ($q) {
-            return $q->count();
-        });
+        $currentMonthQuery = (clone $query)->whereBetween($dateColumn, [$currentMonthStart, $now]);
+        $previousMonthQuery = (clone $query)->whereBetween($dateColumn, [$previousMonthStart, $previousMonthEnd]);
 
-        if ($previousMonthCount == 0) {
-            return $currentMonthCount > 0 ? 100 : 0;
+        $currentMonthValue = $field ? $currentMonthQuery->sum($field) : $currentMonthQuery->count();
+        $previousMonthValue = $field ? $previousMonthQuery->sum($field) : $previousMonthQuery->count();
+
+        if ($previousMonthValue == 0) {
+            return $currentMonthValue > 0 ? 100.0 : 0.0;
         }
 
-        return (($currentMonthCount - $previousMonthCount) / $previousMonthCount) * 100;
+        $growth = (($currentMonthValue - $previousMonthValue) / $previousMonthValue) * 100;
+
+        return round($growth, 2);
     }
     
     // Doctor Management
@@ -252,6 +253,7 @@ class AdminController extends Controller
             'cPatientID' => 'required|string|exists:tblpatient,cPatientID',
             'cDoctorID' => 'required|string|exists:tbldoctor,cDoctorID',
             'dAppointmentDateTime' => 'required|date',
+            'cPurpose' => 'required|string|max:255', // Added validation for cPurpose
             'cStatus' => 'required|string|max:20',
         ]);
 
@@ -274,6 +276,7 @@ class AdminController extends Controller
             'cPatientID' => 'required|string|exists:tblpatient,cPatientID',
             'cDoctorID' => 'required|string|exists:tbldoctor,cDoctorID',
             'dAppointmentDateTime' => 'required|date',
+            'cPurpose' => 'required|string|max:255', // Added validation for cPurpose
             'cStatus' => 'required|string|max:20',
         ]);
 
@@ -360,12 +363,26 @@ class AdminController extends Controller
 
     public function storeUser(Request $request)
     {
-        $request->validate([
+        $rules = [
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
             'role' => 'required|string|in:admin,doctor,patient,lab,pharmacy,reception',
-        ]);
+        ];
+
+        if ($request->role === 'patient') {
+            $rules['nAge'] = 'required|string';
+            $rules['cGender'] = 'required|string|in:Male,Female,Other';
+            $rules['cAddress'] = 'required|string|max:255';
+            $rules['patient_cContactNumber'] = 'required|string|max:20';
+        } elseif ($request->role === 'doctor') {
+            $rules['cSpecialization'] = 'required|string|max:50';
+            $rules['doctor_cContactNumber'] = 'required|string|max:15';
+        } elseif ($request->role === 'lab') {
+            $rules['lab_cContactNumber'] = 'required|string|max:15';
+        }
+
+        $request->validate($rules);
 
         $user = User::create([
             'name' => $request->name,
@@ -375,13 +392,9 @@ class AdminController extends Controller
         ]);
 
         if ($request->role === 'doctor') {
-            $request->validate([
-                'cSpecialization' => 'required|string|max:50',
-                'doctor_cContactNumber' => 'required|string|max:15',
-            ]);
-
             Doctor::create([
                 'cDoctorID' => 'DR' . str_pad($user->id, 5, '0', STR_PAD_LEFT),
+                'cUserID' => $user->id,
                 'cName' => $request->name,
                 'cEmail' => $request->email,
                 'cSpecialization' => $request->cSpecialization,
@@ -389,29 +402,20 @@ class AdminController extends Controller
                 'cAvailability' => 'Not Available',
             ]);
         } elseif ($request->role === 'patient') {
-            $request->validate([
-                'nAge' => 'required|integer',
-                'cGender' => 'required|string|in:Male,Female,Other',
-                'cAddress' => 'required|string|max:255',
-                'patient_cContactNumber' => 'required|string|max:15',
-            ]);
-
             Patient::create([
                 'cPatientID' => 'PT' . str_pad($user->id, 5, '0', STR_PAD_LEFT),
+                'cUserID' => $user->id,
                 'cName' => $request->name,
                 'cEmail' => $request->email,
                 'nAge' => $request->nAge,
                 'cGender' => $request->cGender,
                 'cAddress' => $request->cAddress,
-                'cContactNumber' => $request->patient_cContactNumber,
+                'cPhone' => $request->patient_cContactNumber,
             ]);
         } elseif ($request->role === 'lab') {
-            $request->validate([
-                'lab_cContactNumber' => 'required|string|max:15',
-            ]);
-
             LabTechnician::create([
                 'cLabTechnicianID' => 'LT' . str_pad($user->id, 5, '0', STR_PAD_LEFT),
+                'cUserID' => $user->id,
                 'cName' => $request->name,
                 'cEmail' => $request->email,
                 'cContactNumber' => $request->lab_cContactNumber,
@@ -463,10 +467,42 @@ class AdminController extends Controller
         return view('admin.analytics', compact('analyticsData'));
     }
 
-    public function reports()
+    public function reports(Request $request)
     {
-        // Placeholder for reports data
-        $reportsData = [];
-        return view('admin.reports', compact('reportsData'));
+        $reportData = null;
+        if ($request->isMethod('post')) {
+            $request->validate([
+                'report_type' => 'required|string',
+                'date_range' => 'required|string',
+            ]);
+
+            list($startDate, $endDate) = explode(' to ', $request->date_range);
+            $startDate = Carbon::parse($startDate)->startOfDay();
+            $endDate = Carbon::parse($endDate)->endOfDay();
+
+            switch ($request->report_type) {
+                case 'patient_demographics':
+                    $reportData = Patient::whereBetween('created_at', [$startDate, $endDate])
+                        ->selectRaw('cGender, count(*) as count')
+                        ->groupBy('cGender')
+                        ->get();
+                    break;
+                case 'appointment_trends':
+                    $reportData = Appointment::whereBetween('dAppointmentDateTime', [$startDate, $endDate])
+                        ->selectRaw('DATE(dAppointmentDateTime) as date, count(*) as count')
+                        ->groupBy('date')
+                        ->orderBy('date', 'asc')
+                        ->get();
+                    break;
+                case 'billing_summary':
+                    $reportData = Billing::whereBetween('dBillingDate', [$startDate, $endDate])
+                        ->selectRaw('cStatus, SUM(fAmount) as total, COUNT(*) as count')
+                        ->groupBy('cStatus')
+                        ->get();
+                    break;
+            }
+        }
+
+        return view('admin.reports', compact('reportData'));
     }
 }

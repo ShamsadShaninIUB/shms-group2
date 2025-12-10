@@ -16,7 +16,8 @@ class PatientController extends Controller
     public function __construct()
     {
         $this->middleware('auth');
-        $this->middleware('role:patient');
+        $this->middleware('role:patient')->except('patientHistory');
+        $this->middleware('role:doctor')->only('patientHistory');
     }
 
     private function getPatient()
@@ -134,5 +135,18 @@ class PatientController extends Controller
         }
 
         return 'Your symptoms are unclear. Please consult a doctor for a proper diagnosis.';
+    }
+
+    /**
+     * Show the patient history for a specific patient.
+     *
+     * @param  \App\Models\Patient  $patient
+     * @return \Illuminate\View\View
+     */
+    public function patientHistory(Patient $patient)
+    {
+        $patient->load(['appointments.doctor', 'prescriptions.doctor', 'medicalRecords']);
+
+        return view('doctor.patient-history', compact('patient'));
     }
 }

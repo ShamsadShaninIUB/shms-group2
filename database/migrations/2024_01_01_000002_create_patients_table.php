@@ -18,7 +18,7 @@ return new class extends Migration
             $table->unsignedBigInteger('cUserID');
             $table->foreign('cUserID')->references('id')->on('users')->onDelete('cascade');
             $table->string('cName', 255);
-            $table->date('dDOB');
+            $table->string('nAge');
             $table->string('cGender', 10);
             $table->string('cEmail', 255)->unique();
             $table->text('cAddress');

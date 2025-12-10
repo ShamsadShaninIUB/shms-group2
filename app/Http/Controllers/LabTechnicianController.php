@@ -58,26 +58,23 @@ class LabTechnicianController extends Controller
         return view('lab.tests', compact('labTechnician', 'tests'));
     }
 
-    public function testDetail($cTestID)
+    public function show($cLabTestID)
     {
         $labTechnician = Auth::user()->labTechnician;
-        $test = LabTest::where('cTestID', $cTestID)
+        $test = LabTest::where('cLabTestID', $cLabTestID)
             ->where('cLabTechnicianID', $labTechnician->cLabTechnicianID)
             ->firstOrFail();
 
-        $patient = $test->patient;
-        $doctor = $test->doctor;
-
-        return view('lab.test-detail', compact('labTechnician', 'test', 'patient', 'doctor'));
+        return view('lab.tests.show', compact('test'));
     }
 
-    public function createTest()
+    public function create()
     {
         $patients = Patient::all();
         return view('lab.tests.create', compact('patients'));
     }
 
-    public function storeTest(Request $request)
+    public function store(Request $request)
     {
         $request->validate([
             'cPatientID' => ['required', 'exists:tblpatient,cPatientID'],

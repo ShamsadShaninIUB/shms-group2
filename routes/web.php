@@ -11,11 +11,10 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReceptionController;
 use App\Http\Controllers\LabTechnicianController;
 use App\Http\Controllers\PharmacyController;
+use App\Http\Controllers\LandingPageController;
 
-// Public routes
-Route::get('/', function () {
-    return redirect()->route('login');
-});
+// Landing page route
+Route::get('/', [LandingPageController::class, 'index'])->name('landing');
 
 // Authentication routes
 Auth::routes(['verify' => true]);
@@ -26,6 +25,9 @@ Route::post('login', [AuthController::class, 'login'])->name('login.submit');
 Route::get('register', [AuthController::class, 'showRegistrationForm'])->name('register');
 Route::post('register', [AuthController::class, 'register'])->name('register.submit');
 Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+
+// Dashboard dispatcher route
+Route::get('/dashboard', [HomeController::class, 'redirectToDashboard'])->name('dashboard')->middleware('auth');
 
 Route::get('/home', [HomeController::class, 'index'])->name('home');
 
@@ -49,9 +51,9 @@ Route::middleware(['auth', 'role:doctor'])->prefix('doctor')->name('doctor.')->g
     Route::get('appointments/create', [DoctorController::class, 'createAppointment'])->name('appointments.create');
     Route::post('appointments', [DoctorController::class, 'storeAppointment'])->name('appointments.store');
     Route::get('prescriptions', [DoctorController::class, 'prescriptions'])->name('prescriptions');
-    Route::patch('appointments/{id}', [DoctorController::class, 'updateAppointment'])->name('appointments.update');
     Route::get('prescriptions/create', [DoctorController::class, 'createPrescription'])->name('prescriptions.create');
     Route::post('prescriptions', [DoctorController::class, 'storePrescription'])->name('prescriptions.store');
+    Route::get('patients/{patient}/history', [PatientController::class, 'patientHistory'])->name('patients.history');
 });
 
 // Admin routes
@@ -100,6 +102,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::get('analytics', [AdminController::class, 'analytics'])->name('analytics');
     Route::get('reports', [AdminController::class, 'reports'])->name('reports');
+    Route::post('reports', [AdminController::class, 'reports'])->name('reports.post');
 });
 
 // Reception routes
@@ -116,14 +119,17 @@ Route::middleware(['auth', 'role:reception'])->prefix('reception')->name('recept
 Route::middleware(['auth', 'role:lab'])->prefix('lab')->name('lab.')->group(function () {
     Route::get('dashboard', [LabTechnicianController::class, 'dashboard'])->name('dashboard');
     Route::get('tests', [LabTechnicianController::class, 'tests'])->name('tests');
-    Route::get('tests/create', [LabTechnicianController::class, 'createTest'])->name('tests.create');
-    Route::post('tests', [LabTechnicianController::class, 'storeTest'])->name('tests.store');
+    Route::get('tests/create', [LabTechnicianController::class, 'create'])->name('tests.create');
+    Route::post('tests', [LabTechnicianController::class, 'store'])->name('tests.store');
+    Route::get('tests/{cLabTestID}', [LabTechnicianController::class, 'show'])->name('tests.show');
 });
 
 // Pharmacy routes
 Route::middleware(['auth', 'role:pharmacy'])->prefix('pharmacy')->name('pharmacy.')->group(function () {
     Route::get('dashboard', [PharmacyController::class, 'dashboard'])->name('dashboard');
     Route::get('prescriptions', [PharmacyController::class, 'prescriptions'])->name('prescriptions');
+    Route::get('prescriptions/create', [PharmacyController::class, 'createPrescription'])->name('prescriptions.create');
+    Route::post('prescriptions', [PharmacyController::class, 'storePrescription'])->name('prescriptions.store');
     Route::get('prescriptions/{prescription}', [PharmacyController::class, 'prescriptionDetail'])->name('prescription-detail');
     Route::patch('prescriptions/{prescription}/dispensed', [PharmacyController::class, 'markAsDispensed'])->name('mark-as-dispensed');
     Route::patch('prescriptions/{prescription}/collected', [PharmacyController::class, 'markAsCollected'])->name('mark-as-collected');
@@ -136,3 +142,5 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+require __DIR__.'/auth.php';

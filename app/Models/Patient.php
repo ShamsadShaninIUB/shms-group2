@@ -21,7 +21,7 @@ class Patient extends Model
         'cPatientID',
         'cUserID',
         'cName',
-        'dDOB',
+        'nAge',
         'cGender',
         'cEmail',
         'cAddress',

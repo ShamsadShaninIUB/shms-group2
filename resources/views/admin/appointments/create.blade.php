@@ -31,6 +31,10 @@
             <input type="datetime-local" name="dAppointmentDateTime" id="dAppointmentDateTime" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required>
         </div>
         <div class="mb-4">
+            <label for="cPurpose" class="block text-gray-700 font-bold mb-2">Purpose:</label>
+            <textarea name="cPurpose" id="cPurpose" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required></textarea>
+        </div>
+        <div class="mb-4">
             <label for="cStatus" class="block text-gray-700 font-bold mb-2">Status:</label>
             <input type="text" name="cStatus" id="cStatus" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required>
         </div>

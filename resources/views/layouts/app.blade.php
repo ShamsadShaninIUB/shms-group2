@@ -1,347 +1,266 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    
-    <title>@yield('title', 'Smart Healthcare Management System')</title>
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
-    <!-- Alpine.js for interactivity -->
+
+    <title>@yield('title') | {{ config('app.name', 'SHMS') }}</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <!-- Scripts -->
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    
-    @stack('styles')
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-image: url('{{ asset("images/background.svg") }}');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.5);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        .sidebar {
+            background: rgba(17, 25, 40, 0.85);
+            -webkit-backdrop-filter: blur(15px);
+            backdrop-filter: blur(15px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-link {
+            transition: all 0.3s ease;
+            color: #e5e7eb; /* gray-200 */
+        }
+        
+        .sidebar-link:hover, .sidebar-link.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            transform: translateX(5px);
+            box-shadow: 0 0 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .text-logo {
+            font-weight: 700;
+            font-size: 1.75rem;
+            color: #ffffff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .top-bar {
+             background: rgba(255, 255, 255, 0.5);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .glow-on-hover {
+            transition: box-shadow 0.3s ease;
+        }
+
+        .glow-on-hover:hover {
+            box-shadow: 0 0 20px rgba(74, 144, 226, 0.5);
+        }
+
+        [x-cloak] { display: none !important; }
+    </style>
 </head>
-<body class="bg-gray-50 font-sans">
-<div class="min-h-screen bg-gray-100">
-@php
-    $role = auth()->user()->role;
-    $dashboardRoute = route($role . '.dashboard');
+<body class="antialiased">
+    <div x-data="{
+            sidebarOpen: window.innerWidth > 768,
+            isMobile() { return window.innerWidth <= 768 },
+            handleResize() { this.sidebarOpen = window.innerWidth > 768 }
+         }" 
+         x-init="() => window.addEventListener('resize', () => handleResize())"
+         class="relative min-h-screen md:flex bg-gray-100/50">
+        
+        @auth
+        <!-- Overlay for mobile -->
+        <div x-show="sidebarOpen && isMobile()" @click="sidebarOpen = false" class="fixed inset-0 z-20 bg-black/50 md:hidden" x-cloak></div>
 
-    // Define classes for active and inactive navigation links
-    $activeClasses = 'border-blue-600 text-gray-900';
-    $inactiveClasses = 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700';
-    $baseClasses = 'inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium';
+        <!-- Sidebar -->
+        <aside 
+            x-show="sidebarOpen"
+            x-cloak
+            @click.outside="if(isMobile()) sidebarOpen = false"
+            class="sidebar text-gray-200 w-72 space-y-6 py-6 px-4 fixed inset-y-0 left-0 transform md:relative md:translate-x-0 transition-transform duration-300 ease-in-out z-30"
+            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+            
+            <!-- Logo -->
+            <a href="{{ route('dashboard') }}" class="text-logo px-4 flex items-center justify-center space-x-2">
+                <i class="fas fa-heartbeat text-blue-400"></i>
+                <span>SHMS</span>
+            </a>
 
-    // Define classes for mobile navigation
-    $mobileActiveClasses = 'bg-blue-50 border-blue-600 text-blue-700';
-    $mobileInactiveClasses = 'border-transparent text-gray-600 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-800';
-    $mobileBaseClasses = 'block pl-3 pr-4 py-2 border-l-4 text-base font-medium';
-@endphp
+            <!-- Navigation Links -->
+            <nav class="pt-8">
+                {{-- Generic Dashboard Link --}}
+                <a href="{{ route('dashboard') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('dashboard', 'admin.dashboard', 'doctor.dashboard', 'patient.dashboard', 'reception.dashboard', 'lab.dashboard', 'pharmacy.dashboard') ? 'active' : '' }}">
+                    <i class="fas fa-tachometer-alt mr-3 w-5 text-center"></i>Dashboard
+                </a>
 
-    <!-- Navigation -->
-    <nav class="bg-white shadow-sm border-b border-gray-200" x-data="{ mobileMenuOpen: false }">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16">
-                <div class="flex">
-                    <!-- Logo -->
-                    <a href="{{ $dashboardRoute }}" class="flex-shrink-0 flex items-center">
-                        <i class="fas fa-hospital text-blue-600 text-2xl mr-2"></i>
-                        <span class="text-xl font-bold text-gray-900">SmartHealth</span>
+                {{-- Admin Links --}}
+                @if(Auth::user()->hasRole('admin'))
+                    <h3 class="px-4 mt-6 mb-2 text-xs uppercase text-gray-400 font-bold tracking-wider">Management</h3>
+                    <a href="{{ route('admin.users.index') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+                        <i class="fas fa-users-cog mr-3 w-5 text-center"></i>Users
                     </a>
-                    
-                    <!-- Desktop Navigation -->
-                    <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
-                        @auth
-                            <a href="{{ $dashboardRoute }}" class="{{ request()->routeIs($role . '.dashboard') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                <i class="fas fa-home mr-2"></i>Dashboard
-                            </a>
+                    <a href="{{ route('admin.doctors.index') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('admin.doctors.*') ? 'active' : '' }}">
+                        <i class="fas fa-user-md mr-3 w-5 text-center"></i>Doctors
+                    </a>
+                    <a href="{{ route('admin.patients.index') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('admin.patients.*') ? 'active' : '' }}">
+                        <i class="fas fa-user-injured mr-3 w-5 text-center"></i>Patients
+                    </a>
+                    <a href="{{ route('admin.appointments.index') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('admin.appointments.*') ? 'active' : '' }}">
+                        <i class="fas fa-calendar-check mr-3 w-5 text-center"></i>Appointments
+                    </a>
+                    <a href="{{ route('admin.billing.index') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('admin.billing.*') ? 'active' : '' }}">
+                        <i class="fas fa-file-invoice-dollar mr-3 w-5 text-center"></i>Billing
+                    </a>
+                    <h3 class="px-4 mt-6 mb-2 text-xs uppercase text-gray-400 font-bold tracking-wider">Analytics</h3>
+                     <a href="{{ route('admin.analytics') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('admin.analytics') ? 'active' : '' }}">
+                        <i class="fas fa-chart-line mr-3 w-5 text-center"></i>Analytics
+                    </a>
+                     <a href="{{ route('admin.reports') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('admin.reports') ? 'active' : '' }}">
+                        <i class="fas fa-chart-pie mr-3 w-5 text-center"></i>Reports
+                    </a>
+                @endif
 
-                            @if($role === 'admin')
-                                <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-users mr-2"></i>Users
-                                </a>
-                                <a href="{{ route('admin.doctors.index') }}" class="{{ request()->routeIs('admin.doctors.*') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-user-md mr-2"></i>Doctors
-                                </a>
-                                <a href="{{ route('admin.patients.index') }}" class="{{ request()->routeIs('admin.patients.*') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-user-injured mr-2"></i>Patients
-                                </a>
-                                <a href="{{ route('admin.appointments.index') }}" class="{{ request()->routeIs('admin.appointments.*') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-calendar-check mr-2"></i>Appointments
-                                </a>
-                                <a href="{{ route('admin.billing.index') }}" class="{{ request()->routeIs('admin.billing.*') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-file-invoice-dollar mr-2"></i>Billing
-                                </a>
-                                <a href="{{ route('admin.analytics') }}" class="{{ request()->routeIs('admin.analytics') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-chart-line mr-2"></i>Analytics
-                                </a>
-                                <a href="{{ route('admin.reports') }}" class="{{ request()->routeIs('admin.reports') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-file-alt mr-2"></i>Reports
-                                </a>
-                            @elseif($role === 'doctor')
-                                <a href="{{ route('doctor.appointments') }}" class="{{ request()->routeIs('doctor.appointments*') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-calendar-alt mr-2"></i>Appointments
-                                </a>
-                                <a href="{{ route('doctor.prescriptions') }}" class="{{ request()->routeIs('doctor.prescriptions*') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-prescription mr-2"></i>Prescriptions
-                                </a>
-                            @elseif($role === 'patient')
-                                <a href="{{ route('patient.book-appointment') }}" class="{{ request()->routeIs('patient.book-appointment') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-calendar-plus mr-2"></i>Book Appointment
-                                </a>
-                                <a href="{{ route('patient.medical-history') }}" class="{{ request()->routeIs('patient.medical-history') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-file-medical mr-2"></i>Medical History
-                                </a>
-                                <a href="{{ route('patient.prescriptions') }}" class="{{ request()->routeIs('patient.prescriptions') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-pills mr-2"></i>Prescriptions
-                                </a>
-                                <a href="{{ route('patient.billing') }}" class="{{ request()->routeIs('patient.billing') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-file-invoice mr-2"></i>Billing
-                                </a>
-                                <a href="{{ route('patient.symptom-checker') }}" class="{{ request()->routeIs('patient.symptom-checker') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-stethoscope mr-2"></i>Symptom Checker
-                                </a>
-                           @elseif($role === 'lab')
-                                <a href="{{ route('lab.tests') }}" class="{{ request()->routeIs('lab.tests') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-flask mr-2"></i>Lab Tests
-                                </a>
-                            @elseif($role === 'pharmacy')
-                                <a href="{{ route('pharmacy.prescriptions') }}" class="{{ request()->routeIs('pharmacy.prescriptions') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-pills mr-2"></i>Prescriptions
-                                </a>
-                            @elseif($role === 'reception')
-                                <a href="{{ route('reception.appointments') }}" class="{{ request()->routeIs('reception.appointments') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-calendar-alt mr-2"></i>Appointments
-                                </a>
-                                <a href="{{ route('reception.patients') }}" class="{{ request()->routeIs('reception.patients') ? $activeClasses : $inactiveClasses }} {{ $baseClasses }}">
-                                    <i class="fas fa-users mr-2"></i>Patients
-                                </a>
+                {{-- Patient Links --}}
+                @if(Auth::user()->hasRole('patient'))
+                    <a href="{{ route('patient.book-appointment') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('patient.book-appointment') ? 'active' : '' }}">
+                        <i class="fas fa-calendar-plus mr-3 w-5 text-center"></i>Book Appointment
+                    </a>
+                    <a href="{{ route('patient.medical-history') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('patient.medical-history') ? 'active' : '' }}">
+                        <i class="fas fa-file-medical-alt mr-3 w-5 text-center"></i>Medical History
+                    </a>
+                    <a href="{{ route('patient.prescriptions') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('patient.prescriptions') ? 'active' : '' }}">
+                        <i class="fas fa-prescription mr-3 w-5 text-center"></i>Prescriptions
+                    </a>
+                    <a href="{{ route('patient.billing') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('patient.billing') ? 'active' : '' }}">
+                        <i class="fas fa-receipt mr-3 w-5 text-center"></i>Billing
+                    </a>
+                     <a href="{{ route('patient.symptom-checker') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('patient.symptom-checker') ? 'active' : '' }}">
+                        <i class="fas fa-diagnoses mr-3 w-5 text-center"></i>Symptom Checker
+                    </a>
+                @endif
+
+                {{-- Doctor Links --}}
+                @if(Auth::user()->hasRole('doctor'))
+                    <a href="{{ route('doctor.appointments') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('doctor.appointments*') ? 'active' : '' }}">
+                        <i class="fas fa-calendar-alt mr-3 w-5 text-center"></i>Appointments
+                    </a>
+                    <a href="{{ route('doctor.prescriptions') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('doctor.prescriptions*') ? 'active' : '' }}">
+                        <i class="fas fa-file-prescription mr-3 w-5 text-center"></i>Prescriptions
+                    </a>
+                @endif
+
+                {{-- Reception Links --}}
+                @if(Auth::user()->hasRole('reception'))
+                     <a href="{{ route('reception.appointments') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('reception.appointments') ? 'active' : '' }}">
+                        <i class="fas fa-calendar-check mr-3 w-5 text-center"></i>Appointments
+                    </a>
+                     <a href="{{ route('reception.patients') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('reception.patients*') ? 'active' : '' }}">
+                        <i class="fas fa-users mr-3 w-5 text-center"></i>Patients
+                    </a>
+                @endif
+
+                {{-- Lab Technician Links --}}
+                @if(Auth::user()->hasRole('lab'))
+                    <a href="{{ route('lab.tests') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('lab.tests*') ? 'active' : '' }}">
+                        <i class="fas fa-vial mr-3 w-5 text-center"></i>Lab Tests
+                    </a>
+                @endif
+                
+                {{-- Pharmacy Links --}}
+                @if(Auth::user()->hasRole('pharmacy'))
+                    <a href="{{ route('pharmacy.prescriptions') }}" class="block py-3 px-4 rounded-lg transition duration-200 sidebar-link {{ request()->routeIs('pharmacy.prescriptions*') ? 'active' : '' }}">
+                        <i class="fas fa-pills mr-3 w-5 text-center"></i>Prescriptions
+                    </a>
+                @endif
+            </nav>
+        </aside>
+        @endauth
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col w-full">
+            <!-- Top Bar -->
+            <header class="top-bar sticky top-0 z-10">
+                <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="flex justify-between items-center h-20">
+                        <!-- Hamburger -->
+                        @auth
+                        <div class="flex items-center">
+                            <button @click="sidebarOpen = !sidebarOpen" class="text-gray-600 focus:outline-none focus:text-gray-800">
+                                <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        @endauth
+                        
+                        <div class="flex-grow pl-4">
+                           <h1 class="text-xl font-semibold text-gray-700">@yield('title')</h1>
+                        </div>
+
+                        <!-- User Dropdown -->
+                        @auth
+                        <div class="hidden sm:flex sm:items-center sm:ml-6">
+                            <x-dropdown align="right" width="48">
+                                <x-slot name="trigger">
+                                    <button class="inline-flex items-center px-4 py-2 border border-transparent text-sm leading-4 font-medium rounded-full text-gray-600 bg-white/70 hover:text-gray-800 focus:outline-none transition ease-in-out duration-150 glow-on-hover">
+                                        <div>{{ Auth::user()->name }}</div>
+                                        <div class="ml-2">
+                                            <i class="fas fa-chevron-down text-xs"></i>
+                                        </div>
+                                    </button>
+                                </x-slot>
+
+                                <x-slot name="content">
+                                <x-dropdown-link :href="route('profile.edit')">
+                                    {{ __('Profile') }}
+                                </x-dropdown-link>
+                                <!-- Authentication -->
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <x-dropdown-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();">
+                                        {{ __('Log Out') }}
+                                    </x-dropdown-link>
+                                </form>
+                            </x-slot>
+                            </x-dropdown>
+                        </div>
+                        @else
+                         <div class="hidden sm:flex sm:items-center sm:ml-6">
+                            <a href="{{ route('login') }}" class="text-sm text-gray-700 underline">Log in</a>
+                            @if (Route::has('register'))
+                                <a href="{{ route('register') }}" class="ml-4 text-sm text-gray-700 underline">Register</a>
                             @endif
+                        </div>
                         @endauth
                     </div>
                 </div>
-                
-                @auth
-                <!-- Right side navigation -->
-                <div class="flex items-center space-x-2 sm:space-x-4">
-                    <!-- Notifications -->
-                    <button class="relative p-2 text-gray-500 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500" onclick="toggleNotifications()">
-                        <i class="fas fa-bell text-xl"></i>
-                        <span class="absolute top-1 right-1 block h-2 w-2 rounded-full bg-red-500 ring-2 ring-white"></span>
-                    </button>
-                    
-                    <!-- User menu -->
-                    <div class="ml-3 relative" x-data="{ open: false }">
-                        <div>
-                            <button @click="open = !open" class="flex text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                                <span class="sr-only">Open user menu</span>
-                                <img class="h-8 w-8 rounded-full" src="https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name) }}&background=3B82F6&color=white" alt="{{ auth()->user()->name }}">
-                            </button>
-                        </div>
-                        
-                        <div x-show="open" @click.away="open = false" x-cloak
-                             x-transition:enter="transition ease-out duration-100"
-                             x-transition:enter-start="transform opacity-0 scale-95"
-                             x-transition:enter-end="transform opacity-100 scale-100"
-                             x-transition:leave="transition ease-in duration-75"
-                             x-transition:leave-start="transform opacity-100 scale-100"
-                             x-transition:leave-end="transform opacity-0 scale-95"
-                             class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
-                            <a href="{{ route('profile.edit') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                <i class="fas fa-user mr-2 w-4"></i>Profile
-                            </a>
-                            <a href="{{ route('profile.edit') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                <i class="fas fa-cog mr-2 w-4"></i>Settings
-                            </a>
-                            <div class="border-t border-gray-100"></div>
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <button type="submit" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                    <i class="fas fa-sign-out-alt mr-2 w-4"></i>Sign out
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                    
-                    <!-- Mobile menu button -->
-                    <div class="flex items-center sm:hidden">
-                        <button @click="mobileMenuOpen = !mobileMenuOpen" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500">
-                            <span class="sr-only">Open main menu</span>
-                            <i class="fas fa-bars text-xl" x-show="!mobileMenuOpen"></i>
-                            <i class="fas fa-times text-xl" x-show="mobileMenuOpen"></i>
-                        </button>
-                    </div>
-                </div>
-                @endauth
-            </div>
-        </div>
-        
-        <!-- Mobile navigation -->
-        <div class="sm:hidden" x-show="mobileMenuOpen" x-cloak>
-            <div class="pt-2 pb-3 space-y-1">
-                @auth
-                    <a href="{{ $dashboardRoute }}" class="{{ request()->routeIs($role . '.dashboard') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                        <i class="fas fa-home mr-3 w-5"></i>Dashboard
-                    </a>
+            </header>
 
-                    @if($role === 'admin')
-                        <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-users mr-3 w-5"></i>Users
-                        </a>
-                        <a href="{{ route('admin.doctors.index') }}" class="{{ request()->routeIs('admin.doctors.*') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-user-md mr-3 w-5"></i>Doctors
-                        </a>
-                        <a href="{{ route('admin.patients.index') }}" class="{{ request()->routeIs('admin.patients.*') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-user-injured mr-3 w-5"></i>Patients
-                        </a>
-                        <a href="{{ route('admin.appointments.index') }}" class="{{ request()->routeIs('admin.appointments.*') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-calendar-check mr-3 w-5"></i>Appointments
-                        </a>
-                        <a href="{{ route('admin.billing.index') }}" class="{{ request()->routeIs('admin.billing.*') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-file-invoice-dollar mr-3 w-5"></i>Billing
-                        </a>
-                        <a href="{{ route('admin.analytics') }}" class="{{ request()->routeIs('admin.analytics') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-chart-line mr-3 w-5"></i>Analytics
-                        </a>
-                        <a href="{{ route('admin.reports') }}" class="{{ request()->routeIs('admin.reports') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-file-alt mr-3 w-5"></i>Reports
-                        </a>
-                    @elseif($role === 'doctor')
-                        <a href="{{ route('doctor.appointments') }}" class="{{ request()->routeIs('doctor.appointments*') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-calendar-alt mr-3 w-5"></i>Appointments
-                        </a>
-                        <a href="{{ route('doctor.prescriptions') }}" class="{{ request()->routeIs('doctor.prescriptions*') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-prescription mr-3 w-5"></i>Prescriptions
-                        </a>
-                    @elseif($role === 'patient')
-                        <a href="{{ route('patient.book-appointment') }}" class="{{ request()->routeIs('patient.book-appointment') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-calendar-plus mr-3 w-5"></i>Book Appointment
-                        </a>
-                        <a href="{{ route('patient.medical-history') }}" class="{{ request()->routeIs('patient.medical-history') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-file-medical mr-3 w-5"></i>Medical History
-                        </a>
-                         <a href="{{ route('patient.prescriptions') }}" class="{{ request()->routeIs('patient.prescriptions') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-pills mr-3 w-5"></i>Prescriptions
-                        </a>
-                        <a href="{{ route('patient.billing') }}" class="{{ request()->routeIs('patient.billing') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-file-invoice mr-3 w-5"></i>Billing
-                        </a>
-                        <a href="{{ route('patient.symptom-checker') }}" class="{{ request()->routeIs('patient.symptom-checker') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-stethoscope mr-3 w-5"></i>Symptom Checker
-                        </a>
-                    @elseif($role === 'lab')
-                        <a href="{{ route('lab.tests') }}" class="{{ request()->routeIs('lab.tests') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-flask mr-3 w-5"></i>Lab Tests
-                        </a>
-                    @elseif($role === 'pharmacy')
-                        <a href="{{ route('pharmacy.prescriptions') }}" class="{{ request()->routeIs('pharmacy.prescriptions') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-pills mr-3 w-5"></i>Prescriptions
-                        </a>
-                    @elseif($role === 'reception')
-                        <a href="{{ route('reception.appointments') }}" class="{{ request()->routeIs('reception.appointments') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-calendar-alt mr-3 w-5"></i>Appointments
-                        </a>
-                        <a href="{{ route('reception.patients') }}" class="{{ request()->routeIs('reception.patients') ? $mobileActiveClasses : $mobileInactiveClasses }} {{ $mobileBaseClasses }}">
-                            <i class="fas fa-users mr-3 w-5"></i>Patients
-                        </a>
-                    @endif
-                @endauth
-            </div>
-        </div>
-    </nav>
-    
-    <!-- Page Heading -->
-    @hasSection('header')
-        <header class="bg-white shadow">
-            <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-                @yield('header')
-            </div>
-        </header>
-    @endif
-
-    <!-- Notifications Panel -->
-    <div id="notificationsPanel" class="hidden fixed inset-y-0 right-0 max-w-sm w-full bg-white shadow-xl z-50 transform"
-         x-data="{ show: false }" x-show="show" x-cloak
-         x-transition:enter="transition ease-out duration-300"
-         x-transition:enter-start="translate-x-full"
-         x-transition:enter-end="translate-x-0"
-         x-transition:leave="transition ease-in duration-300"
-         x-transition:leave-start="translate-x-0"
-         x-transition:leave-end="translate-x-full">
-        <div class="flex items-center justify-between p-4 border-b">
-            <h3 class="text-lg font-medium text-gray-900">Notifications</h3>
-            <button @click="show = false" class="text-gray-400 hover:text-gray-600">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-        <div class="p-4 space-y-4">
-            <!-- Sample Notifications -->
-            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <div class="flex items-start">
-                    <i class="fas fa-info-circle text-blue-600 mt-1 mr-3"></i>
-                    <div>
-                        <p class="text-sm font-medium text-blue-900">System Update</p>
-                        <p class="text-sm text-blue-700 mt-1">New features have been added to the system.</p>
-                        <p class="text-xs text-blue-600 mt-2">2 hours ago</p>
-                    </div>
-                </div>
-            </div>
-            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
-                <div class="flex items-start">
-                    <i class="fas fa-check-circle text-green-600 mt-1 mr-3"></i>
-                    <div>
-                        <p class="text-sm font-medium text-green-900">Appointment Completed</p>
-                        <p class="text-sm text-green-700 mt-1">Patient appointment has been completed successfully.</p>
-                        <p class="text-xs text-green-600 mt-2">5 hours ago</p>
-                    </div>
-                </div>
-            </div>
+            <!-- Page Content -->
+            <main class="flex-1 p-6 md:p-8">
+                 @yield('content')
+            </main>
         </div>
     </div>
-    
-    <!-- Page Content -->
-    <main>
-        @yield('content')
-    </main>
-    
-    <!-- Footer -->
-    <footer class="bg-white border-t border-gray-200 mt-12">
-        <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-            <div class="md:flex md:items-center md:justify-between">
-                <div class="flex justify-center md:justify-start space-x-6">
-                    <a href="#" class="text-gray-400 hover:text-gray-500"><i class="fab fa-facebook text-xl"></i></a>
-                    <a href="#" class="text-gray-400 hover:text-gray-500"><i class="fab fa-twitter text-xl"></i></a>
-                    <a href="#" class="text-gray-400 hover:text-gray-500"><i class="fab fa-linkedin text-xl"></i></a>
-                    <a href="#" class="text-gray-400 hover:text-gray-500"><i class="fab fa-instagram text-xl"></i></a>
-                </div>
-                <div class="mt-8 md:mt-0 md:order-1">
-                    <p class="text-center text-sm text-gray-500">
-                        &copy; {{ date('Y') }} Smart Healthcare Management System. All rights reserved.
-                    </p>
-                </div>
-            </div>
-        </div>
-    </footer>
-    
-    @stack('scripts')
-    
-    <script>
-    function toggleNotifications() {
-        const panel = document.getElementById('notificationsPanel');
-        const alpineData = panel.__x;
-        alpineData.data.show = !alpineData.data.show;
-    }
-    
-    // Close notifications panel when clicking outside
-    document.addEventListener('click', function(event) {
-        const panel = document.getElementById('notificationsPanel');
-        const button = event.target.closest('button[onclick="toggleNotifications()"]');
-        
-        if (panel && !panel.contains(event.target) && !button) {
-            panel.__x.data.show = false;
-        }
-    });
-    </script>
-</div>
 </body>
 </html>

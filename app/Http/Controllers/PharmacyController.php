@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Prescription;
+use App\Models\Patient;
+use App\Models\Doctor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -61,26 +63,35 @@ class PharmacyController extends Controller
             ->with('success', 'Prescription marked as collected!');
     }
 
-    public function createPrescription(Request $request)
+    public function createPrescription()
+    {
+        $patients = Patient::all();
+        $doctors = Doctor::all();
+        return view('pharmacy.prescriptions.create', compact('patients', 'doctors'));
+    }
+
+    public function storePrescription(Request $request)
     {
         $request->validate([
             'cPatientID' => 'required|exists:tblpatient,cPatientID',
             'cDoctorID' => 'required|exists:tbldoctor,cDoctorID',
-            'cMedicineDetails' => 'required|string|max:255',
-            'cInstructions' => 'nullable|string|max:255',
+            'dPrescriptionDate' => 'required|date',
+            'cMedication' => 'required|string',
+            'cDosage' => 'required|string',
+            'cInstructions' => 'required|string',
         ]);
 
-        $prescription = new Prescription();
-        $prescription->cPrescriptionID = 'RX-' . str_pad(rand(1, 9999), 4, '0', STR_PAD_LEFT);
-        $prescription->cPatientID = $request->cPatientID;
-        $prescription->cDoctorID = $request->cDoctorID;
-        $prescription->dIssueDate = now();
-        $prescription->cMedicineDetails = $request->cMedicineDetails;
-        $prescription->cInstructions = $request->cInstructions;
-        $prescription->cStatus = 'Active';
-        $prescription->save();
+        Prescription::create([
+            'cPrescriptionID' => 'P-' . str_pad(Prescription::count() + 1, 4, '0', STR_PAD_LEFT),
+            'cPatientID' => $request->cPatientID,
+            'cDoctorID' => $request->cDoctorID,
+            'dPrescriptionDate' => $request->dPrescriptionDate,
+            'cMedication' => $request->cMedication,
+            'cDosage' => $request->cDosage,
+            'cInstructions' => $request->cInstructions,
+            'cStatus' => 'Issued',
+        ]);
 
-        return redirect()->route('pharmacy.prescriptions')
-            ->with('success', 'Prescription created successfully!');
+        return redirect()->route('pharmacy.prescriptions')->with('success', 'Prescription created successfully!');
     }
 }

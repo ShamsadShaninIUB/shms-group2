@@ -1,109 +1,81 @@
-# Smart Healthcare Management System (SHMS) - Blueprint
+# Project Blueprint: SHMS - Doctor Portal UI Overhaul
 
 ## 1. Overview
 
-The Smart Healthcare Management System (SHMS) is a full-stack web application designed to streamline healthcare operations. It provides a centralized platform for patients, doctors, lab technicians, pharmacists, receptionists, and administrators to manage appointments, medical records, billing, and more. The system aims to improve efficiency, reduce administrative overhead, and enhance the patient experience.
+This document outlines the plan to redesign the doctor-facing user interface of the SHMS application. The goal is to create a modern, intuitive, and visually appealing experience for doctors, leveraging a glassmorphism design aesthetic. This overhaul will improve usability and provide doctors with a clearer, more efficient way to manage their patients, appointments, and prescriptions.
 
-## 2. Project Outline
+## 2. Design & Style (Glassmorphism)
 
-This document outlines the features and design implemented in the SHMS application.
+*   **Primary Palette:** A clean and professional color scheme centered around blues, greens, and grays.
+    *   Primary actions: Blue (`#3B82F6`)
+    *   Secondary actions & success states: Green (`#10B981`)
+    *   Background: A soft, blurred background image.
+    *   Text: Dark grays (`#1F2937`, `#4B5563`) for readability.
+*   **Glass Cards:** The core of the design. These cards will have a semi-transparent white background (`rgba(255, 255, 255, 0.5)`), a subtle backdrop blur, and a faint white border. A `glow-on-hover` effect will be added for interactivity.
+*   **Typography:** A modern, sans-serif font (e.g., Inter, Poppins) will be used for clarity and a clean look.
+*   **Iconography:** Font Awesome icons will be used to enhance navigation and draw attention to key actions.
+*   **Interactivity:** Buttons and other interactive elements will have a subtle glow and scaling effect on hover to provide satisfying feedback.
 
-### 2.1. Core Architecture
-*   **Framework:** Laravel
-*   **Database:** SQLite
-*   **Frontend:** Blade with Tailwind CSS
-*   **Authentication:** Laravel's built-in authentication with role-based access control (RBAC).
+## 3. Implemented Features & Pages
 
-### 2.2. Database Schema
-*   **users:** `id`, `name`, `email`, `password`, `role`, `created_at`, `updated_at`
-*   **tbldoctor:** `cDoctorID`, `cName`, `cSpecialization`, `cEmail`, `cContactNumber`, `cAvailability`, `created_at`, `updated_at`
-*   **tblpatient:** `cPatientID`, `cUserID`, `cName`, `dDOB`, `cGender`, `cEmail`, `cAddress`, `cPhone`, `created_at`, `updated_at`
-*   **tbllabtechnician:** `cLabTechnicianID`, `cName`, `cEmail`, `cContactNumber`, `created_at`, `updated_at`
-*   **tblinsuredpatient:** `cInsuranceID`, `cPatientID`, `cInsuranceCompany`, `cPolicyNumber`, `created_at`, `updated_at`
-*   **tblnoninsuredpatient:** `cPatientID`, `cPaymentMethod`, `created_at`, `updated_at`
-*   **tblappointment:** `cAppointmentID`, `cPatientID`, `cDoctorID`, `dAppointmentDateTime`, `cPurpose`, `cStatus`, `created_at`, `updated_at`
-*   **tblprescription:** `cPrescriptionID`, `cPatientID`, `cDoctorID`, `cMedication`, `cDosage`, `cInstructions`, `dPrescriptionDate`, `created_at`, `updated_at`
-*   **tblmedicalrecord:** `cMedicalRecordID`, `cPatientID`, `dRecordDate`, `cDiagnosis`, `cTreatment`, `created_at`, `updated_at`
-*   **tbllabtest:** `cLabTestID`, `cPatientID`, `cLabTechnicianID`, `cTestName`, `cResult`, `dTestDate`, `cStatus`, `created_at`, `updated_at`
-*   **tblbilling:** `cBillingID`, `cPatientID`, `fAmount`, `dBillingDate`, `cStatus`, `created_at`, `updated_at`
-*   **tblsymptominput:** `cSymptomID`, `cPatientID`, `cSymptoms`, `created_at`, `updated_at`
-*   **tblsymptomresponse:** `cResponseID`, `cSymptomID`, `cResponse`, `created_at`, `updated_at`
+### 3.1. Main Layout (`layouts/app.blade.php`)
 
-### 2.3. Implemented Features
+*   **Navigation:** A fixed sidebar with glassmorphism styling, providing links to the Dashboard, Appointments, Prescriptions, and Patients.
+*   **Content Area:** The main content area will feature the blurred background and will host the various pages.
 
-#### 2.3.1. User Authentication
-*   **Roles:** `admin`, `doctor`, `patient`, `lab`, `pharmacy`, `reception`.
-*   **Registration:** Public registration form for new patients. Upon registration, a `user` and a corresponding `patient` record are created automatically.
-*   **Login:** A single login form for all user roles. Users are redirected to their respective dashboards based on their role after successful authentication.
-*   **Logout:** Secure logout functionality.
+### 3.2. Doctor Dashboard (`doctor/dashboard.blade.php`)
 
-#### 2.3.2. Patient Module
-*   **Dashboard:** A dedicated dashboard for patients.
-*   **Appointment Booking:**
-    *   Patients can view a list of available doctors.
-    *   Patients can book an appointment by selecting a doctor, date, and time, and providing their symptoms.
-    *   Upon successful booking, the patient is redirected to their dashboard with a success message.
-*   **Medical History:** (Stubbed) Patients have a link to view their medical history.
-*   **Prescriptions:** (Stubbed) Patients have a link to view their prescriptions.
-*   **Billing:** Patients can view and pay their bills.
-*   **Symptom Checker:** A simple, keyword-based AI symptom checker that provides a mock diagnosis.
+*   **Welcome Message:** A personalized greeting to the doctor.
+*   **Quick Stats:** Glass cards displaying key metrics:
+    *   Scheduled Appointments
+    *   Completed Appointments
+    *   Cancelled Appointments
+*   **My Patients List:** A table listing the doctor's patients. Each patient entry links to their detailed history page.
+*   **Upcoming Appointments:** A sidebar list of the next few scheduled appointments.
 
-#### 2.3.3. Doctor Module
-*   **Dashboard:** A dashboard for doctors, showing a summary of their appointments.
-*   **Appointments:** A list of all appointments assigned to the doctor.
-*   **Prescriptions:** A list of all prescriptions created by the doctor.
+### 3.3. Appointments Page (`doctor/appointments.blade.php`)
 
-#### 2.3.4. Reception Module
-*   **Dashboard:** A dashboard displaying today's appointments.
-*   **Check-in:** Receptionists can check in patients for their appointments.
-*   **Appointments:** A paginated list of all appointments.
-*   **Patients:** A paginated list of all patients.
+*   **Header:** A clear title and a button to create a new appointment.
+*   **Appointments Table:** A paginated table listing all appointments with columns for:
+    *   Patient Name (links to patient history)
+    *   Date & Time
+    *   Purpose
+    *   Status (with colored badges)
+    *   Action (View History button)
 
-#### 2.3.5. Lab Module
-*   **Dashboard:** A dashboard for lab technicians, showing pending, in-progress, and completed tests.
-*   **Tests:** A list of all tests assigned to the lab technician.
+### 3.4. Prescriptions Page (`doctor/prescriptions.blade.php`)
 
-#### 2.3.6. Pharmacy Module
-*   **Dashboard:** A dashboard for pharmacists, showing active prescriptions.
-*   **Prescriptions:** A list of all prescriptions.
+*   **Header:** A clear title and a button to create a new prescription.
+*   **Prescriptions Table:** A paginated table of all issued prescriptions with columns for:
+    *   Patient Name
+    *   Medication
+    *   Dosage
+    *   Date Issued
 
-### 2.4. Design & UI
-*   **Layout:** A clean and modern layout using Tailwind CSS.
-*   **Branding:** A consistent color scheme and branding across the application. The primary color is a shade of blue, with a professional and trustworthy feel.
-*   **Forms:** User-friendly and accessible forms with clear validation messages.
-*   **Navigation:** Role-based navigation menus that are now fully functional for all user roles.
+### 3.5. Patient History Page (`doctor/patient-history.blade.php`)
 
-## 3. Current Plan: Feature Implementation & Bug Fixes
+*   **Patient Info Card:** A prominent glass card at the top displaying the patient's key information (Name, ID, Age, Gender, Contact).
+*   **Tabbed Interface:** A clean, tabbed navigation for switching between:
+    *   **Medical Records:** A list of past diagnoses and treatments.
+    *   **Prescriptions:** All prescriptions issued to the patient.
+    *   **Appointments:** A history of all appointments.
 
-### 3.18. Feature: Lab Test Creation (Completed)
-I have implemented the functionality for lab technicians to create new lab tests.
+### 3.6. Create/Edit Forms
 
-#### 3.18.1. Objectives
-*   Allow lab technicians to create new lab tests from their dashboard.
-*   Ensure that new lab tests are correctly associated with a patient.
+*   `appointments/create.blade.php`
+*   `prescriptions/create.blade.php`
 
-#### 3.18.2. Actionable Steps & Status (Completed)
-1.  **Update `routes/web.php`:** Added new routes for `lab.tests.create` and `lab.tests.store` to handle the creation of lab tests (Completed).
-2.  **Update `LabTechnicianController.php`:**
-    *   Implemented the `createTest` method to display the lab test creation form, including a list of patients (Completed).
-    *   Implemented the `storeTest` method to validate and save the new lab test (Completed).
-3.  **Create `resources/views/lab/tests/create.blade.php`:** Created a new Blade view for the lab test creation form (Completed).
-4.  **Update `resources/views/lab/dashboard.blade.php`:** Added a "Create Test" button to the lab technician's dashboard (Completed).
+All forms will be restyled to match the glassmorphism theme, using updated input fields, buttons, and layout within a glass card.
 
-### 3.19. Bug Fix: `QueryException` on Lab Test Creation (Completed)
-I have resolved the `QueryException` that occurred when creating a new lab test.
+## 4. Current Task: Finalizing the UI Overhaul
 
-#### 3.19.1. Objectives
-*   Correct the database schema to include the necessary columns for creating a lab test.
-*   Ensure the `LabTest` model is correctly configured.
+**Objective:** Complete the UI overhaul, ensure all backend connections are functioning correctly after the refactor, and finalize the project documentation.
 
-#### 3.19.2. Actionable Steps & Status (Completed)
-1.  **Update `database/migrations/2024_01_01_000009_create_lab_tests_table.php`:**
-    *   Added the `cLabTechnicianID` column with a foreign key constraint to `tbllabtechnician` (Completed).
-    *   Added a `cStatus` column to track the status of the lab test (Completed).
-    *   Made the `cResult` column nullable (Completed).
-2.  **Run `php artisan migrate:refresh --seed`:** Refreshed the database to apply the new schema and re-seed the data (Completed).
-3.  **Update `app/Models/LabTest.php`:**
-    *   Updated the `$fillable` property to include the new columns (`cLabTechnicianID`, `cTestName`, `cStatus`) (Completed).
-    *   Enabled timestamps (Completed).
-    *   Corrected the `labTechnician` relationship (Completed).
+**Plan:**
+
+1.  **DONE** Update `DoctorController.php` to pass the correct patient data to the `doctor.dashboard` view.
+2.  **DONE** Update the `doctor.dashboard` view to display the list of patients with links to their history.
+3.  **DONE** Relocate the `patientHistory` logic from `DoctorController` to `PatientController` for better code organization.
+4.  **DONE** Update `routes/web.php` to reflect the controller changes for the patient history route.
+5.  **DONE** Update the `doctor/appointments.blade.php` view to include a direct link to the patient history page from the appointments list.
+6.  **DONE** Create the final `blueprint.md` file to document the completed project.

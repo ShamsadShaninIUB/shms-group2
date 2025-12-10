@@ -19,6 +19,10 @@
             <input type="email" name="cEmail" id="cEmail" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required>
         </div>
         <div class="mb-4">
+                <label for="nAge" class="block text-gray-700 font-bold mb-2">Age:</label>
+                <input type="number" name="nAge" id="nAge" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+        </div>
+        <div class="mb-4">
             <label for="cContactNumber" class="block text-gray-700 font-bold mb-2">Contact Number:</label>
             <input type="text" name="cContactNumber" id="cContactNumber" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required>
         </div>
